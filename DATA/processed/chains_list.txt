@@ -1,0 +1,14 @@
+chains/1AAP_A.pdb
+chains/1F5R_I.pdb
+chains/1FAK_I.pdb
+chains/1KNT_A.pdb
+chains/1YC0_I.pdb
+chains/1YLD_B.pdb
+chains/1ZR0_B.pdb
+chains/3WNY_A.pdb
+chains/4BQD_A.pdb
+chains/4DTG_K.pdb
+chains/4U30_W.pdb
+chains/4U32_X.pdb
+chains/5JB7_A.pdb
+chains/5NX1_D.pdb
