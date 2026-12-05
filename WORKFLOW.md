@@ -40,12 +40,42 @@ Custom HMM versus curated Pfam sequence-logo comparison
 
 ## Contents
 
-- **Stage 1 — Structure-based dataset preparation:** [1. PDB retrieval](#1-pdb-structure-retrieval) · [2. Chain validation](#2-chain-level-sequence-extraction-and-validation) · [3. Length filtering](#3-length-based-filtering) · [4. Clustering](#4-sequence-clustering-with-mmseqs2) · [5. Representatives](#5-representative-structure-selection) · [6. Chain files](#6-pdb-chain-extraction)
-- **Stage 2 — Structural alignment and HMM construction:** [7. mTM-align](#7-multiple-structural-alignment) · [8. Structural QC](#8-pairwise-structural-quality-control) · [9. Final alignment](#9-structural-outlier-decision-and-final-alignment) · [10. HMM construction](#10-profile-hmm-construction) · [11. HMM inspection](#11-hmm-profile-inspection) · [12. Logo comparison](#12-hmm-logo-comparison)
-- **Stage 3 — Swiss-Prot benchmarking:** [13. Benchmark sequences](#13-swiss-prot-benchmark-datasets) · [14. Training-like positives](#14-removal-of-training-like-positives) · [15. Hard negatives](#15-hard-negative-benchmark-construction) · [16. HMM search](#16-hmm-search-and-e-value-extraction) · [17. No-hit handling](#17-no-hit-handling)
-- **Stage 4 — Model evaluation:** [18. Threshold optimization](#18-threshold-optimization) · [19. Performance](#19-performance-evaluation-and-confusion-matrix) · [20. Cross-validation](#20-repeated-cross-validation-of-threshold-selection) · [21. Error analysis](#21-false-positive-and-false-negative-analysis)
-- **Stage 5 — Biological interpretation:** [22. Final interpretation](#22-final-interpretation-and-limitations)
-- [Generated files and execution notes](#generated-files-and-execution-notes)
+### Stage 1 — Structure-Based Dataset Preparation
+1. [PDB Structure Retrieval](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#1-pdb-structure-retrieval)
+2. [Chain-Level Sequence Extraction and Validation](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#2-chain-level-sequence-extraction-and-validation)
+3. [Length-Based Filtering](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#3-length-based-filtering)
+4. [Sequence Clustering with MMseqs2](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#4-sequence-clustering-with-mmseqs2)
+5. [Representative Structure Selection](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#5-representative-structure-selection)
+6. [PDB Chain Extraction](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#6-pdb-chain-extraction)
+
+### Stage 2 — Structural Alignment and HMM Construction
+7. [Multiple Structural Alignment](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#7-multiple-structural-alignment)
+8. [Pairwise Structural Quality Control](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#8-pairwise-structural-quality-control)
+9. [Structural Outlier Decision and Final Alignment](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#9-structural-outlier-decision-and-final-alignment)
+10. [Profile HMM Construction](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#10-profile-hmm-construction)
+11. [HMM Profile Inspection](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#11-hmm-profile-inspection)
+12. [HMM Logo Comparison](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#12-hmm-logo-comparison)
+
+### Stage 3 — Swiss-Prot Benchmarking
+13. [Swiss-Prot Benchmark Datasets](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#13-swiss-prot-benchmark-datasets)
+14. [Removal of Training-Like Positives](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#14-removal-of-training-like-positives)
+15. [Hard Negative Benchmark Construction](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#15-hard-negative-benchmark-construction)
+16. [HMM Search and E-value Extraction](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#16-hmm-search-and-e-value-extraction)
+17. [No-Hit Handling](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#17-no-hit-handling)
+
+### Stage 4 — Model Evaluation
+18. [Threshold Optimization](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#18-threshold-optimization)
+19. [Performance Evaluation and Confusion Matrix](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#19-performance-evaluation-and-confusion-matrix)
+20. [Repeated Cross-Validation of Threshold Selection](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#20-repeated-cross-validation-of-threshold-selection)
+21. [False Positive and False Negative Analysis](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#21-false-positive-and-false-negative-analysis)
+
+### Stage 5 — Biological Interpretation
+22. [Final Interpretation and Limitations](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#22-final-interpretation-and-limitations)
+
+---
+
+### Additional Information
+- [Generated Files and Execution Notes](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#generated-files-and-execution-notes)
 
 ---
 
