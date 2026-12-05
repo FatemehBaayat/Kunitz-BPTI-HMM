@@ -41,9 +41,11 @@ tmp/
 tmp80/
 tmp90/
 tmp95/
+tmp_rebuilt_90/
 mTM_result/
 mTM_result_no_outliers/
 pairwise_tmalign_qc/
+pairwise_tmalign_qc_new/
 
 # =========================
 # Large or regenerated archives
@@ -51,6 +53,7 @@ pairwise_tmalign_qc/
 *.zip
 *.tar.gz
 *.tar
+mTM-align.tar.bz2
 
 # =========================
 # Optional large raw files
