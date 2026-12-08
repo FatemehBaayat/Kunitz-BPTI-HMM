@@ -1,36 +1,113 @@
+
 # Data
 
-This directory contains the raw inputs and processed datasets used in the structure-guided Kunitz/BPTI profile HMM workflow. The counts below describe the **final notebook workflow**; the contents of the files currently published in this repository should be checked against those counts.
+This directory contains the structural datasets, representative protein chains and processed alignments used to construct the Kunitz/BPTI profile HMM.
 
-## Raw data (`DATA/raw/`)
+## Directory Structure
+
+```text
+DATA/
+|
+|-- PDB/
+|   |-- Representative_Chains/
+|
+|-- Alignment/
+|
+|-- README.md
+```
+
+---
+
+## 1. Structural Dataset
+
+Location: `DATA/PDB/`
 
 | File | Description |
-| --- | --- |
-| `pdb_ids.txt` | PDB entry identifiers retrieved in the initial PF00014 structural search (135 entries in the final workflow). |
-| `pdb_report.csv` | RCSB PDB metadata used for chain-level validation and sequence extraction. |
-| `positive_kunitz.fasta` | Initial reviewed Swiss-Prot PF00014-positive sequences (398 sequences before training-similarity filtering). |
+|---|---|
+| `pdb_seqs.txt` | FASTA-formatted dataset containing 233 validated PDB-derived chain sequences. |
+| `pdb_cluster_rep_seq.fasta` | Fourteen representative sequences selected using MMseqs2 at 90% sequence identity and 90% coverage. |
+| `pdb_id.rep` | PDB identifiers and author chain identifiers of the selected representatives. |
 
-The full Swiss-Prot negative FASTA (`negative_kunitz.fasta`; 574,229 sequences in the final benchmark) is **not committed to GitHub** because of its size and is excluded by `.gitignore`. Reproduction requires the same benchmark data or a documented UniProt retrieval procedure and snapshot.
+### Representative Chains
 
-## Processed data (`DATA/processed/`)
+Location: `DATA/PDB/Representative_Chains/`
+
+Contains the individual protein chain structures used for multiple structural alignment and pairwise structural quality control.
+
+The chain structures correspond to the representative identifiers recorded in `pdb_id.rep`.
+
+---
+
+## 2. Structural Alignments
+
+Location: `DATA/Alignment/`
 
 | File | Description |
-| --- | --- |
-| `pdb_seqs.txt` | Validated PDB:chain FASTA records (233 sequences in the final workflow). |
-| `pdb_cluster_rep_seq.fasta` | Representative sequences selected with MMseqs2 at 90% identity and 90% coverage (14 representatives). |
-| `pdb_id.rep` | The 14 representative PDB:chain identifiers, **not** the sequences themselves. |
-| `chains_list.txt` | Paths to the 14 extracted single-chain PDB structure files used for initial structural alignment. |
-| `chains_list_no_outliers.txt` | Final structure list after quality control; **all 14 structures were retained**. |
-| `training_representatives_ungapped.fasta` | Ungapped representative sequences used to identify training-like Swiss-Prot positives. |
-| `training_like_positive.ids` | Identifiers of 17 highly similar positive sequences excluded from evaluation. |
-| `positive_kunitz_independent.fasta` | Filtered positive benchmark (381 sequences). |
+|---|---|
+| `chains_list_no_outliers.txt` | Final list of representative structures retained after structural quality control. |
+| `alignment.fasta` | Initial structure-guided multiple sequence alignment, generated during the workflow. |
+| `alignment_no_outliers.fasta` | Final structural alignment before gap-based trimming, generated during the workflow. |
+| `alignment_clean_trimmed.fasta` | Final 56-column structural alignment used for profile HMM construction. |
 
-## Additional generated benchmark input
+The trimmed alignment is the direct input for HMMER model construction.
 
-The final notebook also constructs `negative_kunitz_hard.fasta` (381 compositionally challenging negative sequences, sampled using seed 42). This file **was not visible in the supplied GitHub `DATA/processed/` listing**. To reproduce the hard balanced benchmark directly from repository files, it must be added or regenerated using the notebook and original negative dataset.
+[View the trained profile HMM](../RESULTS/HMM/kunitz.hmm)
 
-## Notes on reproducibility
+---
 
-- The screenshots of GitHub show these processed files as committed several months before the final notebook revisions. Their **filenames alone do not verify their current contents or counts**.
-- `chains_list*.txt` may contain runtime-specific absolute paths from Colab. Adjust those paths when recreating the structural alignment in another environment.
-- See [`WORKFLOW.md`](../WORKFLOW.md) for retrieval, filtering, clustering, structural QC, benchmark generation, and evaluation methods.
+## 3. External Input Datasets
+
+The original input datasets are maintained outside this repository.
+
+| Required input | Source | Description |
+|---|---|---|
+| `pdb_report.csv` | RCSB PDB | Structural metadata used for chain-level validation. |
+| `positive_kunitz.fasta` | UniProtKB/Swiss-Prot | Original PF00014-positive protein dataset. |
+| `negative_kunitz.fasta` | UniProtKB/Swiss-Prot | Original PF00014-negative protein dataset. |
+
+The benchmark sequence datasets are not included in this repository because of file-size constraints.
+
+Intermediate benchmark datasets, including training-like filtered positives and compositionally selected hard negatives, can be regenerated by executing the corresponding notebook sections with the original input data.
+
+Benchmark prediction tables and evaluation outputs are organized separately under:
+
+- [Preliminary Evaluation](../RESULTS/Preliminary_Evaluation/)
+- [Final Fragment-Free Evaluation](../RESULTS/Final_Evaluation/)
+
+---
+
+## 4. Data Sources
+
+| Database | Application |
+|---|---|
+| [RCSB Protein Data Bank](https://www.rcsb.org/) | Experimental structures and structural metadata |
+| [UniProtKB/Swiss-Prot](https://www.uniprot.org/) | Reviewed protein benchmark sequences |
+| [Pfam PF00014](https://www.ebi.ac.uk/interpro/entry/pfam/PF00014/) | Kunitz/BPTI domain annotation |
+
+---
+
+## 5. Reproducibility Notes
+
+- The original input datasets are required for a complete end-to-end execution.
+- The original Swiss-Prot download date and database release were not recorded.
+- Equivalent retrieval queries are documented in the computational workflow.
+- Retrieving data from a different database release may produce different benchmark sequence counts.
+- Structure-list files may contain Colab-specific absolute paths that require adjustment in another computational environment.
+- Intermediate files not included in this repository can be regenerated through the notebook.
+
+---
+
+## Related Resources
+
+| Resource | Link |
+|---|---|
+| Project overview | [README.md](../README.md) |
+| Computational methodology | [WORKFLOW.md](../WORKFLOW.md) |
+| Computational notebook | [NOTEBOOK](../NOTEBOOK/) |
+| Structural validation | [Structural Validation](../RESULTS/Structural_Validation/) |
+| Profile HMM | [HMM](../RESULTS/HMM/) |
+| Benchmark evaluation | [Final Evaluation](../RESULTS/Final_Evaluation/) |
+
+---
+
+[Return to project overview](../README.md)
