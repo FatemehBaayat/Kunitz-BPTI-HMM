@@ -1,6 +1,10 @@
-![Kunitz-BPTI-HMM](./kunitz_banner.png)
+<p align="center">
+  <img src="./kunitz_banner.png" width="100%">
+  <br>
+  <sub>Adapted from <a href="https://doi.org/10.3390/ijms232314785">Protein 3D Hydration: A Case of Bovine Pancreatic Trypsin Inhibitor (2022), Fig. 1</a> · CC BY 4.0</sub>
+</p>
 
-*Protein structure image adapted from [Protein 3D Hydration: A Case of Bovine Pancreatic Trypsin Inhibitor (2022), Figure 1](https://doi.org/10.3390/ijms232314785).*
+
 # Kunitz-BPTI-HMM
 
 ### Structure-guided protein domain recognition
