@@ -1,3 +1,10 @@
+<p align="center">
+  <img src="./kunitz_structure.jpg" width="450" alt="Kunitz protein structure">
+</p>
+
+<p align="center">
+  <em>Experimental Kunitz-type fold — PDB 1AAP, Chain A. Source: RCSB Protein Data Bank.</em>
+</p>
 
 # Kunitz-BPTI-HMM
 
