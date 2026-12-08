@@ -1,11 +1,6 @@
-<p align="center">
-  <img src="./kunitz_structure.jpg" width="450" alt="Kunitz protein structure">
-</p>
+![Kunitz-BPTI-HMM](./kunitz_banner.png)
 
-<p align="center">
-  <em>Experimental Kunitz-type fold — PDB 1AAP, Chain A. Source: RCSB Protein Data Bank.</em>
-</p>
-
+*Protein structure image adapted from [Protein 3D Hydration: A Case of Bovine Pancreatic Trypsin Inhibitor (2022), Figure 1](https://doi.org/10.3390/ijms232314785).*
 # Kunitz-BPTI-HMM
 
 ### Structure-guided protein domain recognition
