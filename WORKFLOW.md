@@ -1,413 +1,1152 @@
-# Workflow — Kunitz/BPTI Profile HMM
 
-> **Project goal:** Build a structure-guided profile Hidden Markov Model (HMM) for detecting the Kunitz/BPTI protease inhibitor domain (Pfam **PF00014**) and evaluate its predictions on reviewed UniProtKB/Swiss-Prot sequences.
+# Computational Workflow
 
-This document describes the workflow implemented in the final Jupyter notebook. It distinguishes **multiple structural alignment with mTM-align** from **pairwise structural quality control with TM-align**, and reports the final dataset sizes and evaluation results. See [README.md](README.md) for the project overview and main findings.
+**Kunitz/BPTI Structure-Guided Profile HMM**
 
-## Workflow at a glance
+This document describes the computational steps, methodological decisions, parameter settings and generated files required to reproduce the project.
 
-```text
-RCSB PDB search (135 entries)
-       ↓
-PF00014 annotation, chain-ID and sequence validation
-       ↓
-233 validated PDB:chain sequences
-       ↓
-MMseqs2 clustering (90% identity / 90% coverage)
-       ↓
-14 representative chains
-       ↓
-mTM-align multiple structural alignment
-       ↓
-TM-align pairwise structural QC (91 comparisons)
-       ↓
-14 structures retained; final alignment: 93 columns
-       ↓
-Gap-based alignment trimming: 56 columns
-       ↓
-HMMER hmmbuild: 56 match states
-       ↓
-Swiss-Prot benchmarks + removal of training-like positives
-       ↓
-hmmsearch, E-value parsing and no-hit handling
-       ↓
-Threshold optimization, final metrics and error analysis
-       ↓
-Repeated two-fold cross-validation of threshold selection
-       ↓
-Custom HMM versus curated Pfam sequence-logo comparison
-```
+- [Project overview and results](./README.md)
+- [Complete computational notebook](./NOTEBOOK/Kunitz_BPTI_HMM_workflow.ipynb)
+
+---
 
 ## Contents
 
-### Stage 1 — Structure-Based Dataset Preparation
-1. [PDB Structure Retrieval](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#1-pdb-structure-retrieval)
-2. [Chain-Level Sequence Extraction and Validation](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#2-chain-level-sequence-extraction-and-validation)
-3. [Length-Based Filtering](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#3-length-based-filtering)
-4. [Sequence Clustering with MMseqs2](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#4-sequence-clustering-with-mmseqs2)
-5. [Representative Structure Selection](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#5-representative-structure-selection)
-6. [PDB Chain Extraction](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#6-pdb-chain-extraction)
-
-### Stage 2 — Structural Alignment and HMM Construction
-7. [Multiple Structural Alignment](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#7-multiple-structural-alignment)
-8. [Pairwise Structural Quality Control](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#8-pairwise-structural-quality-control)
-9. [Structural Outlier Decision and Final Alignment](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#9-structural-outlier-decision-and-final-alignment)
-10. [Profile HMM Construction](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#10-profile-hmm-construction)
-11. [HMM Profile Inspection](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#11-hmm-profile-inspection)
-12. [HMM Logo Comparison](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#12-hmm-logo-comparison)
-
-### Stage 3 — Swiss-Prot Benchmarking
-13. [Swiss-Prot Benchmark Datasets](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#13-swiss-prot-benchmark-datasets)
-14. [Removal of Training-Like Positives](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#14-removal-of-training-like-positives)
-15. [Hard Negative Benchmark Construction](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#15-hard-negative-benchmark-construction)
-16. [HMM Search and E-value Extraction](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#16-hmm-search-and-e-value-extraction)
-17. [No-Hit Handling](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#17-no-hit-handling)
-
-### Stage 4 — Model Evaluation
-18. [Threshold Optimization](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#18-threshold-optimization)
-19. [Performance Evaluation and Confusion Matrix](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#19-performance-evaluation-and-confusion-matrix)
-20. [Repeated Cross-Validation of Threshold Selection](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#20-repeated-cross-validation-of-threshold-selection)
-21. [False Positive and False Negative Analysis](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#21-false-positive-and-false-negative-analysis)
-
-### Stage 5 — Biological Interpretation
-22. [Final Interpretation and Limitations](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#22-final-interpretation-and-limitations)
+1. [Environment Setup](#1-environment-setup)
+2. [Structural Data Acquisition](#2-structural-data-acquisition)
+3. [Sequence Validation and Filtering](#3-sequence-validation-and-filtering)
+4. [Sequence Clustering](#4-sequence-clustering)
+5. [Representative Chain Preparation](#5-representative-chain-preparation)
+6. [Structural Metadata and Variant Validation](#6-structural-metadata-and-variant-validation)
+7. [Multiple Structural Alignment](#7-multiple-structural-alignment)
+8. [Pairwise Structural Quality Control](#8-pairwise-structural-quality-control)
+9. [Final Alignment and Trimming](#9-final-alignment-and-trimming)
+10. [Profile HMM Construction](#10-profile-hmm-construction)
+11. [Training Consistency Test](#11-training-consistency-test)
+12. [Benchmark Preparation](#12-benchmark-preparation)
+13. [Training-Like Sequence Exclusion](#13-training-like-sequence-exclusion)
+14. [Hard-Negative Selection](#14-hard-negative-selection)
+15. [HMM Search and Score Processing](#15-hmm-search-and-score-processing)
+16. [Preliminary Evaluation](#16-preliminary-evaluation)
+17. [Fragment Exclusion](#17-fragment-exclusion)
+18. [Final Benchmark Evaluation](#18-final-benchmark-evaluation)
+19. [Threshold Cross-validation](#19-threshold-cross-validation)
+20. [Biological Error Investigation](#20-biological-error-investigation)
+21. [Sequence Conservation Analysis](#21-sequence-conservation-analysis)
+22. [Taxonomic Analysis](#22-taxonomic-analysis)
+23. [Output Validation and Backup](#23-output-validation-and-backup)
+24. [Reproducibility Requirements](#24-reproducibility-requirements)
 
 ---
 
-### Additional Information
-- [Generated Files and Execution Notes](https://github.com/FatemehBaayat/Kunitz-BPTI-HMM/blob/main/WORKFLOW.md#generated-files-and-execution-notes)
+## 1. Environment Setup
 
----
+**Platform:** Google Colab
 
-## Stage 1 — Structure-based dataset preparation
+**Language:** Python
 
-### 1. PDB structure retrieval
+### Computational dependencies
 
-Experimentally resolved Kunitz/BPTI-related structures were selected from the **RCSB Protein Data Bank** using the following search criteria:
-
-| Criterion | Value |
+| Tool | Application |
 |---|---|
-| Pfam annotation | `PF00014` |
-| Experimental resolution | ≤ 3.5 Å |
+| Biopython | FASTA and protein sequence processing |
+| pandas | Tabular data manipulation |
+| NumPy | Numerical calculations |
+| Matplotlib | Scientific visualization |
+| MMseqs2 | Sequence redundancy reduction |
+| mTM-align | Multiple structural alignment |
+| TM-align | Pairwise structural comparisons |
+| HMMER 3.4 | Profile construction and sequence search |
+| BLAST+ | Sequence similarity filtering |
+| Skylign | External profile logo generation |
+
+### Working directories
+
+```text
+/content/Kunitz-BPTI-HMM/
+
+/content/drive/MyDrive/Kunitz-BPTI-HMM/
+```
+
+Google Drive is mounted to provide access to the original input datasets and preserve selected computational outputs.
+
+The active working directory is used for intermediate files, executable tools and generated results.
+
+---
+
+## 2. Structural Data Acquisition
+
+**Input source:** RCSB Protein Data Bank.
+
+### Search parameters
+
+| Parameter | Selection |
+|---|---|
+| Pfam annotation | PF00014 |
+| Experimental resolution | <= 3.5 Å |
 | Polymer-entity sequence length | 45–80 amino acids |
 
-The initial search returned **135 PDB entries**. The tabular PDB report (`pdb_report.csv`) was used as the starting point for the subsequent validation step. The PDB entry count is not the same as the number of protein chains.
+The PDB search results were exported as a tabular report.
 
-### 2. Chain-level sequence extraction and validation
+Experimental methods were subsequently verified for the selected representative structures.
 
-The PDB report was processed in Python. Because a PDB entry may include multiple polymer entities or chains, the workflow did not treat each entry as a single domain sequence.
+The original PDB search record does not establish whether X-ray diffraction was explicitly selected as an initial search filter.
 
-For each candidate entry, the **RCSB API** was queried to check the PF00014 annotation, retrieve the canonical polymer-entity sequence and obtain the correct **author chain identifiers** (`auth_asym_ids`). Duplicate PDB:chain records and unsupported chain identifiers were excluded. The resulting validated records were written in FASTA format using `PDB_ID:chain_ID` identifiers.
+### Input file
 
-**Result:** **233 validated PDB:chain sequences**, saved in `pdb_seqs.txt`.
+```text
+pdb_report.csv
+```
 
-### 3. Length-based filtering
+### Next step
 
-The 45–80-residue length criterion was applied during sequence validation to focus on short Kunitz/BPTI-like domain chains and avoid including clearly unrelated or much longer chains. This filter, together with PF00014 annotation checks and deduplication, produced the 233-chain dataset used for clustering.
+Retrieve and validate polymer-entity sequences and associated author chain identifiers using the RCSB API.
 
-### 4. Sequence clustering with MMseqs2
+---
 
-To reduce sequence redundancy while retaining structural diversity, three MMseqs2 identity/coverage settings were compared:
+## 3. Sequence Validation and Filtering
 
-| Minimum sequence identity | Coverage | Representatives |
-|---:|---:|---:|
-| 80% | 80% | 11 |
-| **90%** | **90%** | **14** |
-| 95% | 95% | 20 |
+**Input:** `pdb_report.csv`
 
-The **90% identity / 90% coverage** setting was selected:
+### Processing
+
+1. Retrieve the polymer entities associated with each PDB entry.
+2. Check the PF00014 annotation.
+3. Retrieve the canonical polymer-entity sequence.
+4. Extract author chain identifiers from `auth_asym_ids`.
+5. Apply the 45–80 amino acid length filter.
+6. Remove duplicate PDB:chain combinations.
+7. Write validated sequences in FASTA format.
+
+Author chain identifiers were retained to ensure correspondence between database annotations and chain identifiers in the downloaded PDB structures.
+
+### Output
+
+```text
+pdb_seqs.txt
+```
+
+---
+
+## 4. Sequence Clustering
+
+**Input:** `pdb_seqs.txt`
+
+**Tool:** MMseqs2
+
+### Parameter testing
+
+Three clustering configurations were compared:
+
+| Configuration | Minimum identity | Coverage |
+|---|---:|---:|
+| 80/80 | 0.80 | 0.80 |
+| 90/90 | 0.90 | 0.90 |
+| 95/95 | 0.95 | 0.95 |
+
+### Selected configuration
 
 ```bash
 mmseqs easy-cluster pdb_seqs.txt pdb_cluster_90 tmp90 \
-  --min-seq-id 0.9 -c 0.9 --cov-mode 1
+  --min-seq-id 0.9 \
+  -c 0.9 \
+  --cov-mode 1
 ```
 
-The selected 14 representative sequences were saved as `pdb_cluster_rep_seq.fasta` for the downstream workflow. Selection of the 90% result was checked against the expected representative count.
+The 90/90 configuration was selected as a compromise between removing highly similar sequences and preserving sufficient representation of structural diversity.
 
-### 5. Representative structure selection
+Representative sequences were retained from the selected clustering output.
 
-PDB and chain identifiers were extracted from the representative FASTA headers and deduplicated. **Fourteen** representative `PDB_ID:chain_ID` pairs were written to `pdb_id.rep`.
+### Outputs
 
-### 6. PDB chain extraction
-
-The selected PDB structures were downloaded into `pdbs/`. The corresponding single chains were extracted from PDB `ATOM` records using the fixed-column **chain identifier at column 22** (`line[21]` in Python). Extracted chain sequences were checked against their reference sequences before the chain files were retained in `chains/`.
-
-The paths of the resulting **14 single-chain structure files** were written, one per line, to `chains_list.txt` for structural alignment.
-
----
-
-## Stage 2 — Structural alignment and HMM construction
-
-### 7. Multiple structural alignment
-
-**mTM-align** was used to align the representative protein structures and obtain a structure-guided multiple sequence alignment. The initial result was saved as `alignment.fasta`. The alignment was then examined for sequence length, gap fraction and cysteine content before the pairwise structural analysis.
-
-### 8. Pairwise structural quality control
-
-**TM-align**, a separate pairwise structure-alignment tool, was run on every unordered pair of the 14 representative structures:
-
-**14 × 13 / 2 = 91 pairwise comparisons.**
-
-Pairwise **RMSD** and **TM-score** values were parsed into matrices. The workflow generated heatmaps and plots of each structure's mean RMSD and mean TM-score. A structural representative met the primary exclusion criterion if either:
-
-- its **mean TM-score was ≤ 0.5**, or
-- its **mean RMSD was ≥ 2.0 Å**.
-
-An additional IQR-based analysis was used to flag potential, less extreme outliers for inspection; it did **not** automatically imply removal.
-
-### 9. Structural outlier decision and final alignment
-
-**No structures met the primary structural-exclusion criteria. All 14 representatives were retained.**
-
-The IQR screen flagged `4U30_W` as a *possible* low-TM-score outlier (mean TM-score **0.858592**, compared with an IQR lower cutoff of approximately **0.8670**). Its mean RMSD was approximately **1.0323 Å**, and it did not meet the primary exclusion thresholds. Therefore, it was retained with the other structures.
-
-The validated structure list was saved as `chains_list_no_outliers.txt`. A final **mTM-align** run using this list produced `alignment_no_outliers.fasta`:
-
-| Final alignment measure | Result |
-|---|---:|
-| Retained structures | **14** |
-| Global TM-score | **0.904164** |
-| Core length (`Lcore`) | 37 |
-| Mean aligned length (`Lali`) | 52.3077 |
-| Multiple-alignment columns | **93** |
-
-The file name `no_outliers` indicates the alignment after QC; **it does not mean that any structure was removed**.
-
-### 10. Profile HMM construction
-
-To reduce gap-heavy alignment positions, columns containing **more than 50% gaps** were removed. The alignment was trimmed from **93 to 56 columns**, preserving all **14 sequences**, and saved as `alignment_clean_trimmed.fasta`.
-
-A profile HMM was constructed with **HMMER 3.4**:
-
-```bash
-hmmbuild --amino -n Kunitz_BPTI kunitz.hmm alignment_clean_trimmed.fasta
+```text
+pdb_cluster_rep_seq.fasta
+pdb_id.rep
 ```
 
-The resulting `kunitz.hmm` contained **56 match states** (`LENG 56`) and was built from **14 input sequences** (`nseq 14`).
-
-### 11. HMM profile inspection
-
-The text representation of `kunitz.hmm` was inspected to verify its model name, length, amino-acid alphabet, sequence count, emission parameters and match/insert/delete transition parameters. This confirmed that the file contains a position-specific probabilistic HMM rather than only an aligned sequence set.
-
-### 12. HMM logo comparison
-
-A sequence logo was generated from the custom `kunitz.hmm` using **Skylign** and compared with the curated **Pfam PF00014** logo.
-
-- Custom model: **56 HMM positions**.
-- Curated Pfam reference: **53 positions**.
-- The comparison illustrates conserved residues, including the cysteine-rich pattern characteristic of the Kunitz/BPTI domain.
-
-Since the two profiles differ in length and alignment, their position numbers should **not** be interpreted as a one-to-one mapping. The combined figure was saved as `kunitz_logo_comparison.png`.
-
 ---
 
-## Stage 3 — Swiss-Prot benchmarking
+## 5. Representative Chain Preparation
 
-### 13. Swiss-Prot benchmark datasets
+**Inputs:**
 
-Reviewed **UniProtKB/Swiss-Prot** sequences were used to evaluate the HMM:
-
-| Dataset | Sequences | Label definition |
-|---|---:|---|
-| Initial positives | **398** | Annotated with Pfam `PF00014` |
-| Negatives | **574,229** | Without the PF00014 annotation |
-
-The positive dataset was subsequently filtered for high similarity to the training representatives as described below.
-
-### 14. Removal of training-like positives
-
-The ungapped representative sequences were compared against the positive dataset using **BLASTP**. Positives meeting **both** of the following conditions were removed from the evaluation set:
-
-- sequence identity **≥ 95%**, and
-- aligned length **≥ 50 amino acids**.
-
-This removed **17 training-like positives** from 398, leaving **381 evaluation positives** in `positive_kunitz_independent.fasta`. The removed identifiers were saved in `training_like_positive.ids`.
-
-This reduces direct overlap between training representatives and evaluation positives, but does **not** guarantee the absence of all evolutionary or family-level relatedness.
-
-### 15. Hard-negative benchmark construction
-
-A balanced but compositionally challenging negative subset was prepared from the PF00014-negative Swiss-Prot sequences. Candidate sequences had:
-
-- lengths from **40 to 300 amino acids**,
-- **at least four cysteines**, and
-- **no `X` residues**.
-
-From **73,125 candidates**, **381 sequences** were sampled using random seed **42** to match the number of filtered positives. These were saved to `negative_kunitz_hard.fasta`.
-
-Two benchmarks were therefore evaluated:
-
-| Benchmark | Positives | Negatives | Total |
-|---|---:|---:|---:|
-| **Full Swiss-Prot** | 381 | 574,229 | **574,610** |
-| **Hard balanced** | 381 | 381 | **762** |
-
-The hard-negative subset was defined by sequence composition, not by an independent model's classification errors.
-
-### 16. HMM search and E-value extraction
-
-The constructed HMM was used to search the filtered positives, full negatives and hard negatives with HMMER `hmmsearch`:
-
-```bash
-hmmsearch -Z 1000 --max --tblout output.tbl kunitz.hmm input.fasta
+```text
+pdb_cluster_rep_seq.fasta
+pdb_id.rep
 ```
 
-The `--max` option disables heuristic filters, and `-Z 1000` applies the specified database-size correction. From the `--tblout` records, the **best-domain E-value** (field 8 in the standard whitespace-separated output) was extracted for each reported hit.
+### Processing
 
-A sequence was classified as Kunitz-positive when its **best-domain E-value ≤ the selected threshold**.
+1. Extract PDB accession and author chain identifiers from representative FASTA headers.
+2. Remove duplicate structure-chain identifiers.
+3. Download the corresponding PDB structures.
+4. Extract the selected chains from PDB ATOM records.
+5. Compare extracted chain sequences with their corresponding reference sequences.
+6. Record the paths of validated chain files.
 
-### 17. No-hit handling
+PDB chain identifiers were extracted from column 22 of the PDB format:
 
-Not every sequence returned a reported HMMER hit. To avoid excluding such sequences from the denominator of the evaluation, the workflow identified all FASTA records absent from the hit tables and assigned a **placeholder E-value of 100** to those no-hit records.
+```python
+chain_id = line[21]
+```
 
-The complete per-sequence prediction tables were written as:
+Differences between reference sequence length and experimentally represented residues were considered during chain validation.
 
-- `all_predictions_random.tsv` — full Swiss-Prot benchmark.
-- `all_predictions_hard.tsv` — hard balanced benchmark.
+### Generated directories and files
 
-These tables contained **574,610** and **762** labeled records, respectively. The value 100 is a computational placeholder for non-hits, not a measured HMMER E-value.
+```text
+pdbs/
+chains/
+chains_list.txt
+```
 
----
-
-## Stage 4 — Model evaluation
-
-### 18. Threshold optimization
-
-Candidate E-value thresholds between `1` and `1e-20` were evaluated. At each threshold, the model's predictions were compared with the benchmark labels. **Matthews correlation coefficient (MCC)** was the principal optimization metric, with F1-score, recall and specificity used for tie-breaking.
-
-| Benchmark | Optimized E-value threshold |
-|---|---:|
-| Hard balanced | **`1`** |
-| Full Swiss-Prot | **`1e-5`** |
-
-The **final operational threshold was `1e-5`**, chosen from the **full Swiss-Prot** benchmark. Because this threshold was optimized on that benchmark, the reported full-benchmark results should **not** be presented as a fully independent external-test estimate.
-
-### 19. Performance evaluation and confusion matrix
-
-The final operational threshold of `1e-5` was applied to the full Swiss-Prot benchmark:
-
-| Metric | Value |
-|---|---:|
-| True positives (TP) | **376** |
-| True negatives (TN) | **574,228** |
-| False positives (FP) | **1** |
-| False negatives (FN) | **5** |
-| Precision | 0.997347 |
-| Recall | 0.986877 |
-| Specificity | 0.999998 |
-| F1-score | **0.992084** |
-| MCC | **0.992093** |
-
-**Confusion matrix** — true classes are rows, predicted classes are columns:
-
-| | Predicted negative | Predicted positive |
-|---|---:|---:|
-| True negative | 574,228 | 1 |
-| True positive | 5 | 376 |
-
-At its own optimized threshold (`1`), the **hard balanced** benchmark had **381 TP, 380 TN, 1 FP and 0 FN** (MCC approximately **0.997379**). These values are not directly interchangeable with the results on the much larger full benchmark.
-
-### 20. Repeated cross-validation of threshold selection
-
-To investigate the stability of threshold choice, the already computed HMM E-values from the **full benchmark** were evaluated using **50 repetitions of stratified two-fold cross-validation**, yielding **100 held-out evaluations**.
-
-For each split, the optimal threshold was selected on one fold, then evaluated on the other fold. **The HMM itself was fixed; it was not retrained inside each split.**
-
-| Held-out metric | Mean | Standard deviation |
-|---|---:|---:|
-| MCC | **0.989031** | **0.004773** |
-| F1-score | 0.989006 | 0.004792 |
-| Recall | 0.985562 | 0.006781 |
-| Specificity | 0.999995 | 0.000007 |
-| Precision | 0.992579 | 0.010181 |
-
-The thresholds were selected with these frequencies across the 100 evaluations:
-
-| E-value threshold | Frequency |
-|---|---:|
-| `1e-2` | 1 |
-| `1e-3` | 10 |
-| `1e-4` | 14 |
-| **`1e-5`** | **57** |
-| `1e-7` | 18 |
-
-The cross-validation results were saved to `threshold_cross_validation_full.tsv`. This analysis evaluates **threshold-selection robustness** for a fixed profile HMM rather than end-to-end retraining/generalization of the HMM.
-
-### 21. False-positive and false-negative analysis
-
-At the selected full-benchmark threshold, one negative sequence was classified as positive (`P84555`, best-domain E-value **`3.3e-7`**), and five annotated positives were classified as negative.
-
-One missed positive (`Q8MVC4`) had an E-value of **`1.1e-5`**, close to but above the selected cutoff. Other false negatives had weaker matches. Detailed sequence-level results were saved in the final false-positive and false-negative TSV files.
+The resulting chain list was used as the input for multiple structural alignment.
 
 ---
 
-## Stage 5 — Biological interpretation
+## 6. Structural Metadata and Variant Validation
 
-### 22. Final interpretation and limitations
+**Inputs:** Representative PDB identifiers and extracted chain files.
 
-The structure-guided HMM reproduced recognizable conservation patterns in the Kunitz/BPTI family, notably conserved cysteine-rich sequence features seen in the custom-versus-Pfam logo comparison. The retained structural representatives were consistent under the stated structural QC criteria.
+### Metadata checks
 
-The benchmarks showed high MCC and F1-score, but several limitations matter when interpreting these results:
+For each representative, examine:
 
-1. The operational threshold was optimized on the same full benchmark used for its final reported metrics.
-2. The repeated cross-validation tested **selection of an E-value threshold**, not independent rebuilding of the HMM from held-out protein families.
-3. Removing highly similar positives reduces obvious training/evaluation overlap but does not ensure full evolutionary independence.
-4. Positive/negative labels are based on PF00014 annotations, and the balanced hard-negative set was selected by explicit composition rules.
-5. The custom and Pfam HMM logos have different model lengths; visual similarity does not imply residue-by-residue positional equivalence.
+- Experimental method.
+- Experimental resolution.
+- Polymer-entity sequence.
+- Author chain identity.
+- Reference sequence length.
+- Extracted structural sequence.
+- Cysteine content.
+- Available information about structural variants.
 
-Thus, the results support strong discrimination **within the analyzed benchmarks**, not a guaranteed performance level for all previously unseen proteomes.
+### Modified structural variants
+
+Additional checks were performed for:
+
+```text
+1YLD_B
+3WNY_A
+5JB7_A
+```
+
+These representatives contain noncanonical cysteine patterns.
+
+Rather than excluding them solely on the basis of cysteine counts, their sequence characteristics and structural consistency were investigated.
+
+Their final retention was determined using the structural quality-control criteria.
+
+The potential influence of modified variants on the alignment conservation pattern and HMM parameter estimation was also considered.
+
+### Outputs
+
+```text
+structure_metadata_check.tsv
+structure_variant_check.tsv
+```
+
+[Structural validation files](./RESULTS/Structural_Validation/)
 
 ---
 
-## Generated files and execution notes
+## 7. Multiple Structural Alignment
 
-### Main generated files
+**Input:** `chains_list.txt`
 
-| File | Role |
+**Tool:** mTM-align
+
+### Method
+
+The representative structures were aligned using their three-dimensional structural correspondence.
+
+Structure-guided alignment was selected because sequence-only alignment may not adequately identify structurally equivalent positions among divergent domain sequences.
+
+### Initial alignment inspection
+
+The generated alignment was examined for:
+
+- Sequence identifiers.
+- Alignment length.
+- Gap distribution.
+- Cysteine distribution.
+- Consistency of representative sequences.
+
+### Output
+
+```text
+alignment.fasta
+```
+
+---
+
+## 8. Pairwise Structural Quality Control
+
+**Input:** Extracted representative chain structures.
+
+**Tool:** TM-align
+
+### Pairwise comparisons
+
+Generate all unordered pairs of representative structures.
+
+For each pair:
+
+1. Run TM-align.
+2. Extract RMSD.
+3. Extract both length-normalized TM-scores.
+4. Retain the maximum normalized TM-score.
+5. Store the pairwise measurements.
+
+### TM-score selection
+
+```text
+Pairwise TM-score = max(TM-score normalized by chain 1,
+                        TM-score normalized by chain 2)
+```
+
+The maximum provides a symmetric comparison measure without depending on the order of the input structures.
+
+However, this convention can be more permissive for structures of unequal length.
+
+### Structural exclusion criteria
+
+| Parameter | Exclusion criterion |
 |---|---|
-| `pdb_seqs.txt` | 233 validated PDB-derived chain sequences |
-| `pdb_cluster_rep_seq.fasta` | 14 selected representative sequences |
-| `pdb_id.rep` | Representative PDB:chain identifiers |
-| `chains_list.txt` | Single-chain PDB files for initial structural alignment |
-| `chains_list_no_outliers.txt` | Final validated list of all 14 retained structures |
-| `alignment_no_outliers.fasta` | Final 14-sequence, 93-column structure-guided alignment |
-| `alignment_clean_trimmed.fasta` | 56-column alignment used for HMM construction |
-| `kunitz.hmm` | 56-match-state profile HMM |
-| `training_like_positive.ids` | 17 excluded training-like positive IDs |
-| `positive_kunitz_independent.fasta` | 381 positive evaluation sequences |
-| `negative_kunitz_hard.fasta` | 381 sampled hard negatives |
-| `all_predictions_random.tsv` | Complete full-benchmark scores and labels |
-| `all_predictions_hard.tsv` | Complete balanced-benchmark scores and labels |
-| `threshold_optimization_results_hard.tsv` | Hard-benchmark threshold metrics |
-| `threshold_optimization_results_random_full.tsv` | Full-benchmark threshold metrics |
-| `benchmark_threshold_comparison.tsv` | Benchmark-specific threshold comparison |
-| `threshold_cross_validation_full.tsv` | Results of all 100 held-out threshold evaluations |
-| `final_metrics_random_full_threshold.tsv` | Full-benchmark final metrics |
-| `final_confusion_matrix_random_full_threshold.tsv` | Full-benchmark confusion matrix |
-| `final_false_positives_random_full_threshold.tsv` | Full-benchmark false-positive sequences |
-| `final_false_negatives_random_full_threshold.tsv` | Full-benchmark false-negative sequences |
-| `kunitz_logo_comparison.png` | Custom and curated Pfam logo comparison |
+| Mean TM-score | <= 0.5 |
+| Mean RMSD | >= 2.0 Å |
 
-Additional structural QC and evaluation figures produced by the notebook include `pairwise_rmsd_heatmap.png`, `pairwise_tm_score_heatmap.png`, `mean_rmsd_lineplot.png`, `mean_tm_score_lineplot.png`, `mcc_vs_threshold.png`, `precision_recall_vs_threshold.png`, `fp_fn_vs_threshold.png`, and `cv_threshold_stability.png`.
+For each representative, calculate its mean TM-score and mean RMSD across comparisons with the other representatives.
 
-### GitHub organization versus Colab paths
+A structure meeting either primary criterion would be considered for exclusion.
 
-The notebook works primarily in **`/content/Kunitz-BPTI-HMM/`** after loading project input files from Google Drive. Its output commands generally save files **in that working directory**, rather than directly into the GitHub `DATA/` or `RESULTS/` subfolders.
+### Additional IQR screening
 
-When publishing results to GitHub, place the selected generated files into the corresponding `DATA/processed/`, `RESULTS/alignments/`, `RESULTS/hmm/`, `RESULTS/tables/`, and `RESULTS/figures/` folders. **These repository locations are an organizational convention; the files must be uploaded separately.**
+Interquartile-range screening was used to flag potential statistical outliers.
 
-The notebook requires its original input data, including `pdb_report.csv`, `positive_kunitz.fasta` and `negative_kunitz.fasta`, or a documented way to obtain them. The full Swiss-Prot negative FASTA may be too large for convenient GitHub hosting. The Skylign images are obtained separately and used to construct the final combined logo.
+```text
+IQR = Q3 - Q1
 
-**Reproducibility status:** the saved notebook outputs were reviewed, but an independent end-to-end execution in a completely fresh Colab runtime has not been verified. Reproducing the exact counts requires the same benchmark inputs, dependencies and clustering settings.
+Lower boundary = Q1 - 1.5 × IQR
 
-## Data sources and software
+Upper boundary = Q3 + 1.5 × IQR
+```
 
-- [RCSB Protein Data Bank](https://www.rcsb.org/) — experimental protein structures and entity annotations.
-- [UniProtKB/Swiss-Prot](https://www.uniprot.org/) — reviewed evaluation sequences.
-- [Pfam PF00014 / InterPro](https://www.ebi.ac.uk/interpro/entry/pfam/PF00014/) — curated Kunitz/BPTI family reference.
-- [MMseqs2](https://github.com/soedinglab/MMseqs2) — sequence clustering.
-- [mTM-align](https://yanglab.qd.sdu.edu.cn/mTM-align) — multiple structural alignment.
-- [TM-align](https://zhanggroup.org/TM-align/) — pairwise structure comparisons.
-- [HMMER](http://hmmer.org/) — profile construction and search.
-- [NCBI BLAST+](https://blast.ncbi.nlm.nih.gov/) — removal of highly similar training-like positives.
-- [Skylign](https://skylign.org/) — HMM sequence-logo visualization.
+IQR-based flags were treated as supplementary evidence rather than automatic exclusion criteria.
+
+The final structural decision considered both the primary thresholds and the additional statistical screening.
+
+### Diagnostic figures
+
+```text
+pairwise_rmsd_heatmap.png
+pairwise_tm_score_heatmap.png
+mean_rmsd_lineplot.png
+mean_tm_score_lineplot.png
+```
+
+### Output
+
+```text
+chains_list_no_outliers.txt
+```
+
+---
+
+## 9. Final Alignment and Trimming
+
+**Input:** `chains_list_no_outliers.txt`
+
+### Final structural alignment
+
+A final mTM-align run was performed using the validated structure list.
+
+No structures were excluded during structural quality control; therefore, the second run used the same representative set.
+
+This repeated step maintained a consistent transition between structural validation and downstream model construction.
+
+### Alignment trimming
+
+Columns with more than 50% gaps were removed.
+
+```text
+Gap fraction = Number of gaps / Number of sequences
+
+Retain column if gap fraction <= 0.50
+```
+
+Although profile HMMs explicitly model insertions and deletions, extensively gap-rich columns may contain limited evidence for defining reliable match positions in a small training alignment.
+
+The selected trimming criterion reduces poorly supported positions but may also remove informative variable regions.
+
+### Outputs
+
+```text
+alignment_no_outliers.fasta
+alignment_clean_trimmed.fasta
+```
+
+[Final trimmed alignment](./DATA/Alignment/alignment_clean_trimmed.fasta)
+
+---
+
+## 10. Profile HMM Construction
+
+**Input:** `alignment_clean_trimmed.fasta`
+
+**Tool:** HMMER 3.4
+
+### Model construction
+
+```bash
+hmmbuild --amino -n Kunitz_BPTI \
+  kunitz.hmm alignment_clean_trimmed.fasta
+```
+
+### Parameter definitions
+
+| Parameter | Purpose |
+|---|---|
+| `--amino` | Specify the amino acid alphabet |
+| `-n Kunitz_BPTI` | Assign the model name |
+| `kunitz.hmm` | Output profile HMM |
+| `alignment_clean_trimmed.fasta` | Training alignment |
+
+### Model inspection
+
+Inspect the generated HMM for:
+
+- Model name.
+- Amino acid alphabet.
+- Number of input sequences.
+- Number of match states.
+- Effective sequence number.
+- Relative entropy per position.
+- Position-specific emission parameters.
+- Match, insertion and deletion transition parameters.
+
+The effective sequence number reflects the amount of sequence information used during HMM parameter estimation, rather than the literal number of training sequences.
+
+Relative entropy describes the information content of the position-specific amino acid distributions relative to the background distribution.
+
+### Output
+
+```text
+kunitz.hmm
+```
+
+[Constructed profile HMM](./RESULTS/HMM/kunitz.hmm)
+
+---
+
+## 11. Training Consistency Test
+
+**Inputs:**
+
+```text
+kunitz.hmm
+alignment_clean_trimmed.fasta
+```
+
+### Processing
+
+1. Remove alignment gaps from the training sequences.
+2. Write the ungapped sequences in FASTA format.
+3. Search the sequences against the constructed profile HMM.
+4. Extract sequence identifiers and best-domain E-values.
+5. Evaluate recognition at the preliminary and final operational thresholds.
+6. Verify that every training sequence is represented in the consistency table.
+
+The HMM remains fixed throughout this procedure.
+
+This test assesses internal model consistency and does not constitute independent predictive validation.
+
+### Outputs
+
+```text
+training_consistency_results.tsv
+training_consistency_final.tsv
+```
+
+[Training consistency files](./RESULTS/HMM/)
+
+---
+
+## 12. Benchmark Preparation
+
+**Source:** Reviewed UniProtKB/Swiss-Prot protein sequences.
+
+### Positive class definition
+
+Reviewed proteins with PF00014 annotation.
+
+Equivalent retrieval query:
+
+```text
+reviewed:true AND xref:pfam-PF00014
+```
+
+### Negative class definition
+
+Reviewed proteins without PF00014 annotation.
+
+Equivalent retrieval query:
+
+```text
+reviewed:true AND NOT xref:pfam-PF00014
+```
+
+These queries represent reconstructed equivalents of the original dataset definitions.
+
+The exact original query strings, download date and database release were not recorded.
+
+### Input files
+
+```text
+positive_kunitz.fasta
+negative_kunitz.fasta
+```
+
+### Label assignment
+
+```text
+PF00014 annotation present = 1
+
+PF00014 annotation absent = 0
+```
+
+These annotation-based labels were retained throughout the benchmark and supplementary biological investigation.
+
+---
+
+## 13. Training-Like Sequence Exclusion
+
+**Inputs:**
+
+```text
+pdb_cluster_rep_seq.fasta
+positive_kunitz.fasta
+```
+
+**Tool:** BLASTP
+
+### Exclusion parameters
+
+| Parameter | Requirement |
+|---|---|
+| Sequence identity | >= 95% |
+| Aligned length | >= 50 amino acids |
+
+### Processing
+
+1. Compare training representatives with the annotated positive sequences.
+2. Identify positive proteins satisfying both similarity criteria.
+3. Collect the corresponding protein identifiers.
+4. Remove these proteins from the performance benchmark.
+5. Preserve their identifiers for the supplementary taxonomic analysis.
+
+The filtering procedure reduces direct sequence overlap but does not guarantee complete evolutionary independence.
+
+### Outputs
+
+```text
+positive_kunitz_independent.fasta
+training_like_positive.ids
+```
+
+---
+
+## 14. Hard-Negative Selection
+
+**Input:** `negative_kunitz.fasta`
+
+### Selection criteria
+
+| Feature | Requirement |
+|---|---|
+| Sequence length | 40–300 amino acids |
+| Cysteine count | >= 4 |
+| Ambiguous residue X | Absent |
+| Preliminary sampling seed | 42 |
+
+### Processing
+
+1. Parse the negative FASTA sequences.
+2. Apply the length restriction.
+3. Count cysteine residues.
+4. Exclude sequences containing X.
+5. Construct the eligible hard-negative candidate pool.
+6. Sample negative sequences to match the preliminary positive dataset size.
+
+This composition-based selection creates a challenging negative subset containing proteins with sequence characteristics potentially resembling those of Kunitz domains.
+
+### Output
+
+```text
+negative_kunitz_hard.fasta
+```
+
+---
+
+## 15. HMM Search and Score Processing
+
+**Inputs:**
+
+```text
+kunitz.hmm
+positive_kunitz_independent.fasta
+negative_kunitz.fasta
+negative_kunitz_hard.fasta
+```
+
+**Tool:** HMMER hmmsearch
+
+### Search configuration
+
+```bash
+hmmsearch --max -Z 1000 \
+  --tblout output.tbl \
+  kunitz.hmm input.fasta
+```
+
+### Search parameters
+
+| Parameter | Function |
+|---|---|
+| `--max` | Disable heuristic acceleration filters |
+| `-Z 1000` | Set a fixed reference search-space size |
+| `--tblout` | Generate a machine-readable hit table |
+
+The reference search-space size of 1000 was selected to maintain a consistent E-value scaling convention across benchmark searches.
+
+It does not represent the actual number of proteins in the full Swiss-Prot benchmark.
+
+The operational threshold must therefore be interpreted in conjunction with this search-space convention.
+
+### Score extraction
+
+Ignore comment lines in the HMMER output and extract the best-domain E-value from the eighth whitespace-separated field.
+
+```python
+parts = line.split()
+best_domain_evalue = float(parts[7])
+```
+
+### No-hit handling
+
+Sequences absent from the reported HMMER hits were retained in the evaluation.
+
+A placeholder score of 100 was assigned to these sequences.
+
+This placeholder is a computational sentinel, not an experimentally observed or HMMER-calculated E-value.
+
+### Classification rule
+
+```text
+E-value <= threshold : predicted positive
+
+E-value > threshold  : predicted negative
+```
+
+### Preliminary prediction tables
+
+```text
+all_predictions_random.tsv
+all_predictions_hard.tsv
+```
+
+---
+
+## 16. Preliminary Evaluation
+
+**Inputs:** Preliminary prediction tables.
+
+### Threshold optimization
+
+Candidate E-value thresholds between 1 and 1e-20 were evaluated.
+
+For each candidate threshold:
+
+1. Convert E-values into predicted class labels.
+2. Compare predictions with the annotation-based labels.
+3. Calculate the confusion matrix.
+4. Calculate classification metrics.
+5. Rank candidate thresholds using MCC.
+6. Apply the specified tie-breaking procedure.
+
+The preliminary optimization procedure considered F1-score, recall and specificity as additional tie-breaking metrics.
+
+### Metrics
+
+```text
+Accuracy
+Precision
+Recall
+Specificity
+F1-score
+Matthews correlation coefficient (MCC)
+```
+
+MCC was selected as the principal optimization metric because of the pronounced class imbalance in the full benchmark.
+
+Threshold optimization was performed separately for the full and hard-balanced benchmarks.
+
+### Generated files
+
+```text
+threshold_optimization_results_hard.tsv
+threshold_optimization_results_random_full.tsv
+benchmark_threshold_comparison.tsv
+final_metrics_random_full_threshold.tsv
+final_confusion_matrix_random_full_threshold.tsv
+final_false_positives_random_full_threshold.tsv
+final_false_negatives_random_full_threshold.tsv
+```
+
+[Preliminary evaluation files](./RESULTS/Preliminary_Evaluation/)
+
+---
+
+## 17. Fragment Exclusion
+
+**Inputs:** Original FASTA descriptions and preliminary prediction tables.
+
+### Processing
+
+1. Identify proteins annotated as fragments in their FASTA descriptions.
+2. Collect fragment-associated identifiers.
+3. Remove these identifiers from the positive prediction dataset.
+4. Remove these identifiers from the negative prediction datasets.
+5. Retain the original HMM scores for the remaining sequences.
+6. Prepare the final fragment-free evaluation tables.
+
+The original HMM was not rebuilt following fragment exclusion.
+
+The search-space convention and previously computed sequence scores were retained.
+
+### Outputs
+
+```text
+all_predictions_random_no_fragments.tsv
+all_predictions_hard_no_fragments.tsv
+```
+
+---
+
+## 18. Final Benchmark Evaluation
+
+**Inputs:** Fragment-free prediction datasets.
+
+### Full benchmark
+
+Retain all eligible fragment-free positive and full negative proteins.
+
+### Hard-balanced benchmark
+
+Prepare a balanced subset of eligible hard negatives matching the number of retained positive proteins.
+
+### Threshold selection
+
+1. Evaluate the final candidate threshold grid.
+2. Calculate classification metrics at each threshold.
+3. Select the full-benchmark threshold using MCC.
+4. Apply the selected operational threshold to the final benchmark datasets.
+5. Separately identify the hard-benchmark-optimized threshold.
+6. Compare the benchmark-specific performance metrics.
+
+The hard-benchmark-optimized threshold does not replace the operational threshold selected from the full benchmark.
+
+### Outputs
+
+```text
+all_predictions_hard_balanced_no_fragments.tsv
+threshold_optimization_full_no_fragments.tsv
+threshold_optimization_hard_no_fragments.tsv
+final_comparison_no_fragments.tsv
+```
+
+[Final evaluation files](./RESULTS/Final_Evaluation/)
+
+---
+
+## 19. Threshold Cross-validation
+
+**Inputs:** Preliminary and final full-benchmark prediction tables.
+
+### Configuration
+
+| Parameter | Setting |
+|---|---|
+| Number of folds | 2 |
+| Number of repetitions | 50 |
+| Stratification | By benchmark class |
+| Total held-out evaluations | 100 |
+| Optimization metric | MCC |
+| HMM retraining | None |
+
+### Procedure
+
+For each repetition:
+
+1. Construct two stratified partitions.
+2. Optimize the threshold on the first partition.
+3. Evaluate the selected threshold on the second partition.
+4. Exchange the selection and evaluation partitions.
+5. Store the selected threshold and held-out metrics.
+
+### Aggregation
+
+For each evaluation setting, calculate:
+
+- Mean held-out performance.
+- Standard deviation of held-out performance.
+- Frequency of each selected threshold.
+- Frequency of the most frequently selected threshold.
+
+Compare the preliminary and fragment-free evaluations descriptively.
+
+Differences in threshold grids or cross-validation conditions must be considered when interpreting changes in performance variability and threshold selection.
+
+### Outputs
+
+```text
+threshold_cross_validation_full.tsv
+threshold_cross_validation_full_no_fragments.tsv
+final_fragment_free_evaluation.png
+final_fragment_free_evaluation.pdf
+```
+
+[Final cross-validation table](./RESULTS/Final_Evaluation/threshold_cross_validation_full_no_fragments.tsv)
+
+---
+
+## 20. Biological Error Investigation
+
+**Inputs:** Preliminary and final classification error tables.
+
+### 20.1 Error identification
+
+Extract proteins for which predicted labels disagree with their PF00014-based reference labels.
+
+The investigation includes:
+
+- Preliminary false positives.
+- Preliminary false negatives.
+- Final apparent false positives.
+- Final false negatives.
+- Preliminary false negatives recovered at the final threshold.
+
+### 20.2 UniProt annotation retrieval
+
+For each investigated protein, retrieve available information on:
+
+- Accession identifier.
+- Protein name.
+- Organism.
+- Sequence length.
+- Fragment annotation.
+- Pfam and InterPro cross-references.
+- Annotated Kunitz domain coordinates.
+
+Supplementary metadata retrieval was performed on 8 December 2026 using UniProt release 2026_04.
+
+This metadata retrieval release is separate from the original benchmark release.
+
+### 20.3 Domain feature extraction
+
+For each annotated domain:
+
+1. Retrieve the full protein sequence.
+2. Extract the domain using its annotated coordinates.
+3. Calculate domain length.
+4. Count cysteine residues.
+5. Save extracted domain sequences.
+
+UniProt coordinates are one-based and inclusive.
+
+Python sequence slicing therefore requires conversion of the starting coordinate:
+
+```python
+domain_sequence = sequence[start - 1:end]
+```
+
+### 20.4 Domain-level HMM search
+
+Search the extracted domains against the fixed profile HMM.
+
+For the recovered preliminary false negatives, the search used:
+
+```bash
+hmmsearch --max --noali -Z 1000 \
+  -E 100 --domE 100 \
+  --domtblout recovered_fn_domains.domtbl \
+  kunitz.hmm recovered_fn_domains.fasta
+```
+
+Permissive reporting thresholds were used to inspect weaker domain matches.
+
+### 20.5 HMM coverage calculation
+
+```text
+HMM coverage (%) =
+100 × (HMM end - HMM start + 1) / HMM length
+```
+
+Compare domain characteristics with independent domain E-values, alignment coverage and domain scores.
+
+Individual-domain search E-values are interpreted separately from full-protein benchmark E-values.
+
+### 20.6 Annotation interpretation
+
+Compare the HMM predictions with available domain and superfamily annotations.
+
+Biological evidence is used to investigate possible annotation discrepancies and weak profile recognition.
+
+Original benchmark labels are not retrospectively modified.
+
+### Outputs
+
+```text
+fp_fn_analysis_no_fragments.tsv
+error_uniprot_annotations.tsv
+error_domain_features.tsv
+error_hmm_domain_comparison.tsv
+
+recovered_fn_metadata.tsv
+recovered_fn_domains.fasta
+recovered_fn_domains.domtbl
+recovered_fn_domain_comparison.tsv
+```
+
+[Biological error investigation files](./RESULTS/Biological_Error_Analysis/)
+
+---
+
+## 21. Sequence Conservation Analysis
+
+**Inputs:**
+
+```text
+kunitz.hmm
+alignment_clean_trimmed.fasta
+```
+
+### 21.1 Profile logo generation
+
+Generate a logo from the custom profile HMM using Skylign.
+
+Obtain the curated Pfam PF00014 reference logo.
+
+### 21.2 Logo comparison
+
+Combine the custom and curated logo images into a comparison figure.
+
+The profiles are compared for conserved sequence patterns without assuming direct positional equivalence.
+
+### 21.3 Quantitative residue conservation
+
+For each position in the trimmed structural alignment:
+
+1. Count gap characters.
+2. Count nongap amino acid residues.
+3. Calculate residue frequencies.
+4. Identify characteristic cysteine positions.
+5. Identify additional highly conserved residues.
+6. Record the conservation statistics.
+
+### Frequency calculation
+
+```text
+Residue frequency (%) =
+100 × Residue count / Nongap residue count
+```
+
+The calculated frequencies describe the observed alignment.
+
+They are not equivalent to HMM emission probabilities, which are estimated using the HMMER parameterization procedure.
+
+### Outputs
+
+```text
+kunitz_residue_conservation.tsv
+kunitz_logo_comparison.png
+```
+
+[Sequence conservation files](./RESULTS/Sequence_Logo/)
+
+---
+
+## 22. Taxonomic Analysis
+
+**Inputs:**
+
+```text
+positive_kunitz.fasta
+training_like_positive.ids
+kunitz.hmm
+```
+
+Additional inputs include the full-benchmark prediction tables.
+
+### 22.1 Taxonomic metadata retrieval
+
+Retrieve organism and taxonomic lineage information for the complete original annotated positive dataset.
+
+Assign proteins to the taxonomic groups used in the notebook.
+
+### 22.2 Training-like protein recovery
+
+Extract the previously excluded training-like positive sequences.
+
+Search these sequences against the fixed HMM using the project search-space convention.
+
+Store their scores and predicted labels separately.
+
+### 22.3 Annotated protein prediction mapping
+
+Combine:
+
+- Predictions for the filtered annotated positive proteins.
+- Predictions for previously excluded training-like positives.
+- Taxonomic metadata for the complete annotated dataset.
+
+Protein fragments are retained in this descriptive analysis.
+
+### 22.4 Additional HMM hits
+
+Identify proteins without PF00014 annotation that satisfy the final operational threshold.
+
+Retrieve the corresponding UniProt metadata and taxonomic classifications.
+
+Record fragment status and available domain annotations.
+
+### 22.5 Taxonomic aggregation
+
+For each taxonomic group, calculate:
+
+```text
+Annotated count =
+Number of PF00014-annotated proteins
+
+Detected annotated count =
+Number of annotated proteins predicted positive
+
+Additional hit count =
+Number of predicted positives without PF00014 annotation
+
+Predicted count =
+Detected annotated count + Additional hit count
+```
+
+Generate the annotated-versus-predicted taxonomic comparison.
+
+This analysis is descriptive and is kept separate from the fragment-free benchmark performance calculations.
+
+### Outputs
+
+```text
+training_like_predictions.tbl
+training_like_predictions.log
+training_like_predictions.tsv
+
+kunitz_taxonomy_full_398.tsv
+kunitz_taxonomy_summary.tsv
+kunitz_taxonomy_distribution.png
+kunitz_taxonomy_distribution.pdf
+
+kunitz_taxonomy_predictions_398.tsv
+kunitz_taxonomy_comparison.tsv
+
+kunitz_non_annotated_hits.tsv
+kunitz_non_annotated_metadata.tsv
+
+kunitz_taxonomy_final_comparison.tsv
+kunitz_taxonomy_final_comparison.png
+kunitz_taxonomy_final_comparison.pdf
+```
+
+[Taxonomic analysis files](./RESULTS/Taxonomic_Analysis/)
+
+---
+
+## 23. Output Validation and Backup
+
+### File validation
+
+The notebook checks the existence of the principal generated files before final backup and publication.
+
+The validation includes:
+
+- Structural dataset files.
+- Representative structure identifiers.
+- Final alignment.
+- Profile HMM.
+- Training consistency tables.
+- Preliminary evaluation files.
+- Final evaluation files.
+- Biological error investigation files.
+- Sequence conservation outputs.
+- Taxonomic analysis outputs.
+
+### Backup
+
+Selected final outputs are copied to:
+
+```text
+/content/drive/MyDrive/Kunitz-BPTI-HMM/fragment_free_results/
+```
+
+Taxonomic analysis files are stored in the corresponding taxonomic analysis subdirectory.
+
+The validation procedure and backup file list are provided in the final notebook.
+
+### Repository export
+
+Selected files are organized into thematic GitHub directories.
+
+The export procedure copies generated files without modifying their original computational contents.
+
+Repository organization and direct access to the principal outputs are provided in [README.md](./README.md).
+
+---
+
+## 24. Reproducibility Requirements
+
+### Required original inputs
+
+```text
+pdb_report.csv
+positive_kunitz.fasta
+negative_kunitz.fasta
+```
+
+The original logo images are also required to regenerate the combined sequence-logo figure.
+
+### Execution requirements
+
+- Google Colab or an equivalent computational environment.
+- Access to the required input datasets.
+- Installed computational dependencies.
+- Internet access for external database queries.
+- Compilation support where required by structural alignment tools.
+- Consistent software and parameter settings.
+
+### Execution order
+
+Run the computational notebook sequentially, following the documented workflow stages.
+
+Files stored in GitHub subdirectories must be copied to the expected working directory, or the notebook paths must be adjusted accordingly.
+
+### Reproducibility considerations
+
+Exact reconstruction of the benchmark requires the original Swiss-Prot sequence datasets because the initial database release and download date were not recorded.
+
+The reconstructed UniProt queries describe the intended benchmark definitions but may retrieve different sequence counts from a later database release.
+
+Saved computational outputs are included in the notebook.
+
+A fully independent end-to-end execution in a completely fresh runtime has not been verified.
+
+---
+
+[Return to project overview](./README.md) · [Open computational notebook](./NOTEBOOK/)
