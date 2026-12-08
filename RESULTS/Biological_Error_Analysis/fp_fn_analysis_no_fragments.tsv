@@ -1,0 +1,6 @@
+Error_type	Accession	Protein_name	Organism	E_value
+False Negative	A0A1Q1NL17	Kunitz-type anticoagulant protein HA11	Hyalomma asiaticum	0.0057
+False Negative	O62247	Kunitz-type protein bli-5	Caenorhabditis elegans	0.033
+False Negative	D3GGZ8	Kunitz-type protein bli-5	Haemonchus contortus	0.43
+False Positive	Q09JW3	Monogrin 2	Argas monolakensis	9.7e-05
+False Positive	Q09JW4	Monogrin 1	Argas monolakensis	0.00062

@@ -1,0 +1,7 @@
+Taxonomic_group	Annotated_proteins	Detected_proteins	Training_like_proteins	Not_detected	Detection_percentage	Additional_HMM_hits	Total_HMM_predictions	Difference
+Chordata	223	223	17	0	100.0	1	224	1
+Arthropoda	95	94	0	1	98.95	5	99	4
+Cnidaria	57	57	0	0	100.0	1	58	1
+Mollusca	16	16	0	0	100.0	0	16	0
+Nematoda	6	4	0	2	66.67	0	4	-2
+Annelida	1	1	0	0	100.0	0	1	0

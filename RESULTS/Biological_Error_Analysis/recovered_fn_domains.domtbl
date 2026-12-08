@@ -1,0 +1,21 @@
+#                                                                            --- full sequence --- -------------- this domain -------------   hmm coord   ali coord   env coord
+# target name        accession   tlen query name           accession   qlen   E-value  score  bias   #  of  c-Evalue  i-Evalue  score  bias  from    to  from    to  from    to  acc description of target
+#------------------- ---------- ----- -------------------- ---------- ----- --------- ------ ----- --- --- --------- --------- ------ ----- ----- ----- ----- ----- ----- ----- ---- ---------------------
+Q8MVC4_210_259       -             50 Kunitz_BPTI          -             56   3.2e-07   26.2   2.0   1   1   2.4e-09   3.4e-07   26.1   2.0    14    55    11    50     1    50 0.91 -
+Q8MVC4_267_320       -             54 Kunitz_BPTI          -             56     4e-06   22.7   4.2   1   1   2.1e-07   3.1e-05   19.8   4.2     5    55     1    54     1    54 0.82 -
+Q8MVC4_40_92         -             53 Kunitz_BPTI          -             56   1.4e-05   21.0   1.9   1   1   2.5e-07   3.5e-05   19.6   1.9     7    55     3    53     1    53 0.80 -
+Q8WPG5_83_129        -             47 Kunitz_BPTI          -             56   3.7e-05   19.6   0.4   1   1     3e-07   4.2e-05   19.4   0.4    22    55    15    47     4    47 0.89 -
+Q8MVC4_100_150       -             51 Kunitz_BPTI          -             56     0.077    8.9   0.4   1   1   0.00096      0.14    8.1   0.4    23    55    19    51    15    51 0.88 -
+Q8WPG5_17_69         -             53 Kunitz_BPTI          -             56      0.32    7.0   1.5   1   1    0.0032      0.46    6.5   1.0    45    55    40    50    31    51 0.90 -
+Q8MVC4_158_202       -             45 Kunitz_BPTI          -             56       5.4    3.0   6.1   1   2     0.091        13    1.8   1.4    36    52    10    25     8    33 0.56 -
+Q8MVC4_158_202       -             45 Kunitz_BPTI          -             56       5.4    3.0   6.1   2   2     0.079        11    2.0   3.6    43    55    33    45    15    45 0.68 -
+#
+# Program:         hmmsearch
+# Version:         3.4 (Aug 2023)
+# Pipeline mode:   SEARCH
+# Query file:      /content/Kunitz-BPTI-HMM/kunitz.hmm
+# Target file:     /content/Kunitz-BPTI-HMM/recovered_fn_domains.fasta
+# Option settings: hmmsearch --domtblout /content/Kunitz-BPTI-HMM/recovered_fn_domains.domtbl --noali -E 100 --domE 100 --max -Z 1000 /content/Kunitz-BPTI-HMM/kunitz.hmm /content/Kunitz-BPTI-HMM/recovered_fn_domains.fasta 
+# Current dir:     /content/Kunitz-BPTI-HMM
+# Date:            Tue Dec  8 19:57:06 2026
+# [ok]

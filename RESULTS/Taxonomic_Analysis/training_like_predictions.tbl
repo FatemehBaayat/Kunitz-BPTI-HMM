@@ -1,0 +1,30 @@
+#                                                                --- full sequence ---- --- best 1 domain ---- --- domain number estimation ----
+# target name         accession  query name           accession    E-value  score  bias   E-value  score  bias   exp reg clu  ov env dom rep inc description of target
+# ------------------- ---------- -------------------- ---------- --------- ------ ----- --------- ------ -----   --- --- --- --- --- --- --- --- ---------------------
+sp|P10646|TFPI1_HUMAN -          Kunitz_BPTI          -            8.6e-70  226.6  40.0   1.9e-26   87.8   7.8   3.2   3   0   0   3   3   3   3 Tissue factor pathway inhibitor OS=Homo sapiens OX=9606 GN=TFPI PE=1 SV=1
+sp|Q28864|TFPI1_MACMU -          Kunitz_BPTI          -            5.4e-69  224.0  40.2   2.7e-26   87.3   7.5   3.2   3   0   0   3   3   3   3 Tissue factor pathway inhibitor OS=Macaca mulatta OX=9544 GN=TFPI PE=2 SV=1
+sp|P48307|TFPI2_HUMAN -          Kunitz_BPTI          -            2.9e-54  176.9  32.0   7.8e-27   89.0   5.8   3.1   3   0   0   3   3   3   3 Tissue factor pathway inhibitor 2 OS=Homo sapiens OX=9606 GN=TFPI2 PE=1 SV=1
+sp|O43291|SPIT2_HUMAN -          Kunitz_BPTI          -            1.4e-48  158.6  20.5   4.1e-28   93.1   2.9   2.2   2   0   0   2   2   2   2 Kunitz-type protease inhibitor 2 OS=Homo sapiens OX=9606 GN=SPINT2 PE=1 SV=2
+sp|O43278|SPIT1_HUMAN -          Kunitz_BPTI          -            1.3e-43  142.7  18.9   3.6e-24   80.5   5.6   2.6   2   0   0   2   2   2   2 Kunitz-type protease inhibitor 1 OS=Homo sapiens OX=9606 GN=SPINT1 PE=1 SV=2
+sp|P02760|AMBP_HUMAN  -          Kunitz_BPTI          -            2.7e-41  135.3  21.9   4.8e-23   76.9   5.2   2.4   2   0   0   2   2   2   2 Protein AMBP OS=Homo sapiens OX=9606 GN=AMBP PE=1 SV=1
+sp|P00974|BPT1_BOVIN  -          Kunitz_BPTI          -              2e-30  100.5   6.2   2.7e-30  100.1   6.2   1.2   1   0   0   1   1   1   1 Pancreatic trypsin inhibitor OS=Bos taurus OX=9913 PE=1 SV=2
+sp|P29216|A4_MACMU    -          Kunitz_BPTI          -            1.3e-28   94.7   7.7   1.5e-28   94.5   7.7   1.1   1   0   0   1   1   1   1 Amyloid-beta precursor protein (Fragment) OS=Macaca mulatta OX=9544 GN=APP PE=2 SV=1
+sp|Q95241|A4_SAISC    -          Kunitz_BPTI          -            1.5e-27   91.3   7.0   2.8e-27   90.4   7.0   1.5   1   0   0   1   1   1   1 Amyloid-beta precursor protein OS=Saimiri sciureus OX=9521 GN=APP PE=2 SV=1
+sp|P79307|A4_PIG      -          Kunitz_BPTI          -            1.5e-27   91.2   7.0   2.9e-27   90.4   7.0   1.5   1   0   0   1   1   1   1 Amyloid-beta precursor protein OS=Sus scrofa OX=9823 GN=APP PE=2 SV=2
+sp|P05067|A4_HUMAN    -          Kunitz_BPTI          -            1.6e-27   91.2   7.0   2.9e-27   90.4   7.0   1.5   1   0   0   1   1   1   1 Amyloid-beta precursor protein OS=Homo sapiens OX=9606 GN=APP PE=1 SV=3
+sp|Q5IS80|A4_PANTR    -          Kunitz_BPTI          -            1.6e-27   91.2   7.0   2.9e-27   90.4   7.0   1.5   1   0   0   1   1   1   1 Amyloid-beta precursor protein OS=Pan troglodytes OX=9598 GN=APP PE=2 SV=1
+sp|P53601|A4_MACFA    -          Kunitz_BPTI          -            1.6e-27   91.2   7.0   2.9e-27   90.4   7.0   1.5   1   0   0   1   1   1   1 Amyloid-beta precursor protein OS=Macaca fascicularis OX=9541 GN=APP PE=2 SV=3
+sp|P08592|A4_RAT      -          Kunitz_BPTI          -            1.6e-27   91.2   7.0   2.9e-27   90.4   7.0   1.5   1   0   0   1   1   1   1 Amyloid-beta precursor protein OS=Rattus norvegicus OX=10116 GN=App PE=1 SV=2
+sp|P12023|A4_MOUSE    -          Kunitz_BPTI          -              2e-27   90.9   6.4   3.7e-27   90.0   6.4   1.5   1   0   0   1   1   1   1 Amyloid-beta precursor protein OS=Mus musculus OX=10090 GN=App PE=1 SV=3
+sp|Q60495|A4_CAVPO    -          Kunitz_BPTI          -            7.2e-27   89.1   6.7   1.4e-26   88.2   6.7   1.5   1   0   0   1   1   1   1 Amyloid-beta precursor protein OS=Cavia porcellus OX=10141 GN=APP PE=1 SV=2
+sp|P12111|CO6A3_HUMAN -          Kunitz_BPTI          -            1.5e-25   84.9   6.6   2.8e-25   84.0   6.6   1.5   1   0   0   1   1   1   1 Collagen alpha-3(VI) chain OS=Homo sapiens OX=9606 GN=COL6A3 PE=1 SV=5
+#
+# Program:         hmmsearch
+# Version:         3.4 (Aug 2023)
+# Pipeline mode:   SEARCH
+# Query file:      /content/Kunitz-BPTI-HMM/kunitz.hmm
+# Target file:     /content/Kunitz-BPTI-HMM/positive_training_like_removed.fasta
+# Option settings: hmmsearch -o /content/Kunitz-BPTI-HMM/training_like_predictions.log --tblout /content/Kunitz-BPTI-HMM/training_like_predictions.tbl --noali --max -Z 1000 /content/Kunitz-BPTI-HMM/kunitz.hmm /content/Kunitz-BPTI-HMM/positive_training_like_removed.fasta 
+# Current dir:     /content/Kunitz-BPTI-HMM
+# Date:            Tue Dec  8 19:57:11 2026
+# [ok]

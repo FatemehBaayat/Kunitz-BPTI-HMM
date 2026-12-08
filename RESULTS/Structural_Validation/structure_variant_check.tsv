@@ -1,0 +1,5 @@
+Structure	PDB_title	Protein_description	Mutation_count	Author_chains	Label_chains
+1YLD:B	Trypsin/BPTI complex mutant	Pancreatic trypsin inhibitor		B	B
+3WNY:A	A simplified BPTI variant with poly Lys amino acid tag (C3K) at the C-terminus	Bovine Pancreatic Trypsin Inhibitor		A,B,C,E,F,G,H,I	A,B,C,D,E,F,G,H
+5JB7:A	A simplified BPTI variant containing 24 alanines out of 58 residues	Pancreatic trypsin inhibitor		A,B,C	A,B,C
+5NX1:D	Combinatorial Engineering of Proteolytically Resistant APPI Variants that Selectively Inhibit Human Kallikrein 6 for Cancer Therapy	Amyloid-beta A4 protein		D	C
